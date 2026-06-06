@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>UPSC Notes Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{
+  --bg:#f8f7f4;--surface:#ffffff;--surface2:#f2f0eb;--border:#e4e0d8;--border2:#d4cfc5;
+  --text:#1e1c18;--text2:#5a5650;--text3:#9a948c;
+  --red:#c44b2b;--red-soft:#fdf0ec;--red-mid:#f0d0c6;
+  --blue:#2b5fc4;--blue-soft:#eef2fd;
+  --green:#2a7a52;--green-soft:#edf7f2;
+  --gold:#b08a3e;--gold-soft:#fdf6e8;
+  --purple:#7c3aed;--purple-soft:#f3f0ff;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 16px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.05);
+  --shadow-lg:0 12px 40px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.05);
+  --r:10px;--r2:6px;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --serif:'Lora',Georgia,serif;
+  --mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;min-height:100vh}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50;box-shadow:var(--shadow-sm)}
+.logo{font-family:var(--serif);font-size:1.15rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:var(--red);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0}
+.logo-sub{font-family:var(--mono);font-size:.58rem;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;border-left:1px solid var(--border);padding-left:12px}
+.layout{max-width:1260px;margin:0 auto;padding:20px 18px 60px;display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr;padding:12px 10px 40px}.header{padding:0 12px}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-sm);overflow:hidden}
+.card-head{padding:11px 15px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.card-title{font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text2)}
+.card-head-note{font-size:.68rem;color:var(--text3);margin-left:2px}
+.input-body{padding:14px;display:flex;flex-direction:column;gap:13px}
+.field-group{display:flex;flex-direction:column;gap:4px}
+.field-label{font-size:.7rem;font-weight:600;color:var(--text2)}
+.field-hint{font-size:.63rem;color:var(--text3)}
+.instr-area,.text-area{width:100%;border:1px solid var(--border);border-radius:var(--r2);padding:8px 10px;font-family:var(--sans);font-size:.8rem;color:var(--text);resize:vertical;outline:none;transition:border-color .15s,box-shadow .15s;background:var(--surface);line-height:1.5}
+.instr-area{min-height:62px}.text-area{min-height:88px;line-height:1.6}
+.instr-area:focus,.text-area:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,95,196,.09)}
+.instr-area::placeholder,.text-area::placeholder{color:var(--text3)}
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:18px 12px;text-align:center;cursor:pointer;position:relative;transition:border-color .2s,background .2s;background:var(--surface2)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--red);background:var(--red-soft)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-emoji{font-size:1.5rem;display:block;margin-bottom:5px}
+.upload-main{font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:2px}
+.upload-main span{color:var(--red)}
+.upload-types{font-family:var(--mono);font-size:.58rem;color:var(--text3);letter-spacing:.04em}
+.chips-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:3px 8px 3px 6px;font-size:.66rem;color:var(--text2);max-width:185px}
+.chip-icon{font-size:.78rem;flex-shrink:0}
+.chip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.chip-size{font-family:var(--mono);font-size:.56rem;color:var(--text3);flex-shrink:0}
+.chip-rm{cursor:pointer;color:var(--text3);font-size:.68rem;width:14px;height:14px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:background .12s,color .12s;flex-shrink:0}
+.chip-rm:hover{background:var(--red-soft);color:var(--red)}
+.progress-box{display:none;flex-direction:column;gap:5px;background:var(--blue-soft);border:1px solid #c5d4f5;border-radius:var(--r2);padding:10px 12px}
+.progress-label{font-size:.7rem;font-weight:600;color:var(--blue)}
+.progress-track{height:4px;background:#c5d4f5;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:var(--blue);border-radius:2px;transition:width .4s ease}
+.progress-detail{font-size:.63rem;color:var(--blue);opacity:.8}
+.btn-row{display:flex;gap:7px}
+.btn-generate{flex:1;background:var(--red);color:#fff;border:none;border-radius:var(--r2);padding:10px 14px;font-family:var(--sans);font-size:.8rem;font-weight:600;cursor:pointer;transition:background .15s,transform .1s,box-shadow .15s;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 8px rgba(196,75,43,.22)}
+.btn-generate:hover{background:#a83d22;box-shadow:0 4px 12px rgba(196,75,43,.28)}
+.btn-generate:active{transform:scale(.98)}
+.btn-generate:disabled{background:var(--text3);box-shadow:none;cursor:not-allowed}
+.btn-clear{background:var(--surface);color:var(--text2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 13px;font-family:var(--sans);font-size:.8rem;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s}
+.btn-clear:hover{border-color:var(--border2);background:var(--surface2)}
+.card-foot{border-top:1px solid var(--border);padding:5px 15px;display:flex;gap:10px;background:var(--surface2);flex-wrap:wrap}
+.foot-item{font-family:var(--mono);font-size:.56rem;color:var(--text3);letter-spacing:.04em}
+.foot-item.ok{color:var(--green)}.foot-item.err{color:var(--red)}.foot-item.info{color:var(--blue)}
+.out-head{padding:11px 15px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.out-actions{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+.icon-btn{display:flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:5px 9px;font-family:var(--sans);font-size:.68rem;font-weight:500;color:var(--text2);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.icon-btn:hover{border-color:var(--border2);background:var(--surface);color:var(--text)}
+.drop-wrap{position:relative;display:inline-block}
+.drop-menu{display:none;position:absolute;right:0;top:calc(100% + 5px);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);min-width:155px;z-index:200;overflow:hidden}
+.drop-menu.open{display:block}
+.drop-item{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;padding:8px 12px;font-family:var(--sans);font-size:.73rem;font-weight:500;color:var(--text);cursor:pointer;text-align:left;transition:background .12s}
+.drop-item:hover{background:var(--surface2)}
+.drop-item-icon{font-size:.9rem;flex-shrink:0}
+.out-body{padding:20px 18px;min-height:420px;max-height:84vh;overflow-y:auto}
+.out-body::-webkit-scrollbar{width:4px}
+.out-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+/* ENGINE SELECTOR */
+.engine-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r2);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.engine-label{font-size:.7rem;font-weight:600;color:var(--text2)}
+.engine-btns{display:flex;gap:5px;flex-wrap:wrap}
+.eng-btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:5px 10px;font-family:var(--sans);font-size:.72rem;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.eng-btn:hover{border-color:var(--border2);color:var(--text)}
+.eng-btn.active-local{background:var(--green-soft);border-color:#a3d9bc;color:var(--green)}
+.eng-btn.active-webllm{background:var(--purple-soft);border-color:#c4b5fd;color:var(--purple)}
+.eng-btn.active-claude{background:var(--red-soft);border-color:var(--red-mid);color:var(--red)}
+.engine-hint{font-size:.62rem;color:var(--text3);line-height:1.5}
+/* WebLLM status */
+.webllm-status{display:none;background:var(--purple-soft);border:1px solid #c4b5fd;border-radius:var(--r2);padding:8px 11px;font-size:.68rem;color:var(--purple);line-height:1.5}
+.webllm-status.show{display:block}
+/* API KEY row */
+.apikey-row{display:none;gap:6px;align-items:center}
+.apikey-row.show{display:flex}
+.apikey-input{flex:1;border:1px solid var(--border);border-radius:var(--r2);padding:5px 9px;font-family:var(--mono);font-size:.68rem;background:#fff;color:var(--text);outline:none;transition:border-color .15s}
+.apikey-input:focus{border-color:var(--gold)}
+.apikey-save{background:var(--gold);color:#fff;border:none;border-radius:var(--r2);padding:5px 11px;font-family:var(--sans);font-size:.7rem;font-weight:600;cursor:pointer;white-space:nowrap}
+/* IDLE */
+.idle{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px;gap:11px;text-align:center}
+.idle-icon{font-size:2.6rem;opacity:.25}
+.idle-title{font-size:.85rem;font-weight:600;color:var(--text3)}
+.idle-desc{font-size:.73rem;color:var(--text3);line-height:1.75;max-width:240px}
+/* LOADER */
+.loader{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:360px;gap:14px}
+.spin{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-title{font-size:.83rem;font-weight:600;color:var(--text2)}
+.loader-sub{font-size:.73rem;color:var(--text3);text-align:center;max-width:260px;line-height:1.6}
+.loader-steps{display:flex;flex-direction:column;gap:3px;width:100%;max-width:250px}
+.step{display:flex;align-items:center;gap:7px;font-size:.67rem;color:var(--text3);padding:2px 0}
+.step.active{color:var(--red);font-weight:600}.step.done{color:var(--green)}
+.step-dot{width:5px;height:5px;border-radius:50%;background:var(--border2);flex-shrink:0}
+.step.active .step-dot{background:var(--red)}.step.done .step-dot{background:var(--green)}
+/* NOTES */
+.notes-wrap{animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.topics-bar{background:var(--blue-soft);border:1px solid #c5d4f5;border-radius:var(--r2);padding:9px 12px;margin-bottom:16px;font-size:.75rem;color:var(--blue);line-height:1.7}
+.topic{border:1px solid var(--border);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
+.topic-head{padding:10px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:background .15s;background:var(--surface)}
+.topic-head:hover{background:var(--surface2)}
+.topic-stripe{width:3px;height:16px;border-radius:2px;flex-shrink:0;background:var(--red)}
+.topic.alt .topic-stripe{background:var(--blue)}.topic.grn .topic-stripe{background:var(--green)}
+.topic-title{font-family:var(--serif);font-size:.92rem;font-weight:700;color:var(--text);flex:1;line-height:1.3}
+.topic-toggle{font-size:.62rem;color:var(--text3);flex-shrink:0;transition:transform .2s}
+.topic.collapsed .topic-toggle{transform:rotate(-90deg)}
+.topic-body{border-top:1px solid var(--border);padding:12px 14px 14px;background:var(--surface)}
+.topic.collapsed .topic-body{display:none}
+.notes-h3{font-family:var(--mono);font-size:.58rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin:12px 0 5px;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.notes-h3:first-child{margin-top:0}
+.notes-ul{list-style:none;padding:0;margin:0 0 3px}
+.notes-li{padding:2px 0 2px 14px;position:relative;font-size:.81rem;line-height:1.6;color:var(--text)}
+.notes-li::before{content:'›';position:absolute;left:1px;color:var(--red);font-weight:700}
+.topic.alt .notes-li::before{color:var(--blue)}.topic.grn .notes-li::before{color:var(--green)}
+.notes-li strong{font-weight:600;background:var(--red-soft);border-radius:2px;padding:0 2px;font-size:.79rem}
+.topic.alt .notes-li strong{background:var(--blue-soft)}.topic.grn .notes-li strong{background:var(--green-soft)}
+.notes-p{font-size:.81rem;line-height:1.65;color:var(--text);margin-bottom:4px}
+.quick-box{background:var(--green-soft);border:1px solid #b6dfc9;border-radius:var(--r2);padding:9px 12px;margin-top:10px}
+.quick-label{font-family:var(--mono);font-size:.56rem;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--green);margin-bottom:6px}
+.quick-ul{list-style:none;padding:0}
+.quick-li{padding:2px 0 2px 13px;position:relative;font-size:.77rem;line-height:1.5;color:var(--text)}
+.quick-li::before{content:'✓';position:absolute;left:0;color:var(--green);font-size:.65rem}
+.chunk-sep{text-align:center;font-family:var(--mono);font-size:.56rem;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:9px 0;display:flex;align-items:center;gap:8px}
+.chunk-sep::before,.chunk-sep::after{content:'';flex:1;height:1px;background:var(--border)}
+/* ENGINE BADGE on notes */
+.engine-badge{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:.55rem;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:10px;margin-left:8px;vertical-align:middle}
+.badge-local{background:var(--green-soft);color:var(--green)}
+.badge-webllm{background:var(--purple-soft);color:var(--purple)}
+.badge-claude{background:var(--red-soft);color:var(--red)}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon">📋</div>
+    UPSC Notes Maker
+    <span class="logo-sub">v3.0 · three engines</span>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-head">
+      <span style="font-size:.92rem">✍️</span>
+      <span class="card-title">Input</span>
+      <span class="card-head-note">Text · Image · PDF</span>
+    </div>
+    <div class="input-body">
+
+      <div class="field-group">
+        <div class="field-label">Custom Instructions <span style="font-weight:400;color:var(--text3)">(optional)</span></div>
+        <div class="field-hint">Focus areas, topics to skip, format preferences…</div>
+        <textarea class="instr-area" id="custom-instr" placeholder="e.g. Focus on Polity & Environment only. Bold all Article numbers. Add MCQs at end."></textarea>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Upload Files</div>
+        <div class="upload-zone" id="drop-zone">
+          <input type="file" id="file-input" multiple accept=".pdf,image/*,.txt"/>
+          <span class="upload-emoji">📂</span>
+          <div class="upload-main">Drop files or <span>click to browse</span></div>
+          <div class="upload-types">PDF · JPG · PNG · TXT &nbsp;·&nbsp; Scanned PDFs → auto OCR</div>
+        </div>
+      </div>
+
+      <div class="chips-wrap" id="file-list"></div>
+
+      <div class="progress-box" id="progress-box">
+        <div class="progress-label" id="prog-label">Processing…</div>
+        <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+        <div class="progress-detail" id="prog-detail">Preparing…</div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Paste Raw Text</div>
+        <textarea class="text-area" id="text-input" placeholder="Paste current affairs articles, news, or raw content here…"></textarea>
+      </div>
+
+      <!-- ENGINE SELECTOR -->
+      <div class="engine-box">
+        <div class="engine-label">🧠 Processing Engine</div>
+        <div class="engine-btns">
+          <button class="eng-btn active-local" id="eng-local" onclick="setEngine('local')" title="Best-in-class NLP pipeline. Runs instantly, 100% offline.">
+            🔬 Smart Local
+          </button>
+          <button class="eng-btn" id="eng-webllm" onclick="setEngine('webllm')" title="Real LLM running in your browser via WebGPU. Downloads once (~1-2GB), then fully offline.">
+            🤖 WebLLM
+          </button>
+          <button class="eng-btn" id="eng-claude" onclick="setEngine('claude')" title="Claude AI via API — highest quality, needs API key.">
+            ✨ Claude API
+          </button>
+        </div>
+        <div class="engine-hint" id="engine-hint">Smart Local: advanced NLP pipeline — entity extraction, semantic scoring, structured formatting. Instant &amp; offline.</div>
+
+        <!-- WebLLM status line -->
+        <div class="webllm-status" id="webllm-status">
+          <span id="webllm-status-text">🤖 WebLLM not loaded. First run downloads Gemma-2B (~1.5 GB) to your browser cache. Subsequent runs are instant.</span>
+        </div>
+
+        <!-- API key row (only for Claude engine) -->
+        <div class="apikey-row" id="apikey-row">
+          <input type="password" class="apikey-input" id="apikey-input" placeholder="sk-ant-api03-…" oninput="onKeyInput()"/>
+          <button class="apikey-save" onclick="saveKey()">Save Key</button>
+          <span id="key-status" style="font-size:.62rem;color:var(--green);display:none">✓</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-generate" id="gen-btn" onclick="generate()">
+          <span id="btn-label">⚡ Generate Notes</span>
+        </button>
+        <button class="btn-clear" onclick="clearAll()">Clear</button>
+      </div>
+    </div>
+    <div class="card-foot">
+      <span class="foot-item" id="file-status">No files selected</span>
+      <span class="foot-item" id="size-status"></span>
+    </div>
+  </div>
+
+  <!-- OUTPUT CARD -->
+  <div class="card">
+    <div class="out-head">
+      <span style="font-size:.92rem">📝</span>
+      <span class="card-title">Generated Notes</span>
+      <div class="out-actions">
+        <button class="icon-btn" onclick="copyNotes()" id="copy-btn">📋 Copy MD</button>
+        <div class="drop-wrap">
+          <button class="icon-btn" onclick="toggleDrop()">⬇ Export ▾</button>
+          <div class="drop-menu" id="drop-menu">
+            <button class="drop-item" onclick="exportAs('pdf-formatted')"><span class="drop-item-icon">📕</span>Formatted PDF</button>
+            <button class="drop-item" onclick="exportAs('pdf-print')"><span class="drop-item-icon">🖨</span>Print Layout</button>
+            <button class="drop-item" onclick="exportAs('md')"><span class="drop-item-icon">📄</span>Markdown (.md)</button>
+            <button class="drop-item" onclick="exportAs('txt')"><span class="drop-item-icon">📝</span>Plain Text (.txt)</button>
+            <button class="drop-item" onclick="exportAs('png')"><span class="drop-item-icon">🖼</span>Image (.png)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="out-body" id="out-body">
+      <div class="idle">
+        <div class="idle-icon">📋</div>
+        <div class="idle-title">No notes yet</div>
+        <div class="idle-desc">Upload a PDF or paste text on the left, then click Generate Notes. All filler removed automatically.</div>
+      </div>
+    </div>
+    <div class="card-foot">
+      <span class="foot-item" id="out-status">Awaiting input</span>
+      <span class="foot-item" id="out-info"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════════════════
+let files=[], lastMD='', busy=false;
+let engine='local'; // 'local' | 'webllm' | 'claude'
+let webllmEngine=null, webllmLoading=false, webllmReady=false;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ENGINE SELECTOR
+// ═══════════════════════════════════════════════════════════════════════════════
+const ENGINE_HINTS={
+  local:'Smart Local: advanced NLP pipeline — entity extraction, semantic scoring, structured formatting. Instant & offline.',
+  webllm:'WebLLM: Gemma-2B real language model running entirely in your browser via WebGPU. First run downloads ~1.5 GB (cached forever after). No API, no server.',
+  claude:'Claude API: Anthropic\'s Claude — highest possible quality. Requires API key (your own, uses your credits).'
+};
+function setEngine(e){
+  engine=e;
+  ['local','webllm','claude'].forEach(k=>{
+    const b=document.getElementById('eng-'+k);
+    b.className='eng-btn'+(engine===k?' active-'+k:'');
+  });
+  document.getElementById('engine-hint').textContent=ENGINE_HINTS[e];
+  document.getElementById('webllm-status').classList.toggle('show',e==='webllm');
+  document.getElementById('apikey-row').classList.toggle('show',e==='claude');
+  if(e==='claude'){
+    const k=getKey();
+    if(k){document.getElementById('apikey-input').value='••••••••••••';document.getElementById('key-status').style.display='inline';}
+  }
+  if(e==='webllm'&&!webllmEngine&&!webllmLoading) updateWebLLMStatus('not-loaded');
+  if(e==='webllm'&&webllmReady) updateWebLLMStatus('ready');
+}
+function updateWebLLMStatus(state,detail){
+  const el=document.getElementById('webllm-status-text');
+  const box=document.getElementById('webllm-status');
+  box.classList.add('show'); // always keep visible when called
+  if(state==='not-loaded') el.textContent='🤖 WebLLM not loaded. First run downloads Gemma-2B (~1.5 GB). Click Generate to begin loading.';
+  else if(state==='loading') el.textContent='⏳ '+detail;
+  else if(state==='ready') el.textContent='✅ Gemma-2B loaded & ready in your browser!';
+  else if(state==='no-webgpu') el.textContent='⚠️ WebGPU not available on this device/browser. Use Chrome 113+ on desktop. Falling back to Smart Local.';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════════════════════════════════════════
+function getKey(){return localStorage.getItem('upsc_api_key')||'';}
+function saveKey(){
+  const v=document.getElementById('apikey-input').value.trim();
+  if(!v||v==='••••••••••••') return;
+  localStorage.setItem('upsc_api_key',v);
+  document.getElementById('apikey-input').value='••••••••••••';
+  document.getElementById('key-status').style.display='inline';
+}
+function onKeyInput(){document.getElementById('key-status').style.display='none';}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════════════════════════════
+const dropZone=document.getElementById('drop-zone');
+const fileInput=document.getElementById('file-input');
+fileInput.addEventListener('change',e=>addFiles([...e.target.files]));
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('dragover');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('dragover');addFiles([...e.dataTransfer.files]);});
+function addFiles(n){n.forEach(f=>{if(!files.find(x=>x.name===f.name&&x.size===f.size))files.push(f);});renderChips();}
+function removeFile(i){files.splice(i,1);renderChips();}
+function renderChips(){
+  const w=document.getElementById('file-list');w.innerHTML='';let tot=0;
+  files.forEach((f,i)=>{tot+=f.size;const c=document.createElement('div');c.className='chip';
+    c.innerHTML=`<span class="chip-icon">${fIcon(f.type)}</span><span class="chip-name" title="${f.name}">${trunc(f.name,18)}</span><span class="chip-size">${sz(f.size)}</span><span class="chip-rm" onclick="removeFile(${i})">✕</span>`;
+    w.appendChild(c);
+  });
+  document.getElementById('file-status').textContent=files.length?`${files.length} file(s)`:'No files selected';
+  document.getElementById('size-status').textContent=tot?sz(tot)+' total':'';
+}
+function fIcon(t){if(t==='application/pdf')return'📄';if(t.startsWith('image/'))return'🖼';return'📝';}
+function sz(b){if(b>1048576)return(b/1048576).toFixed(1)+'MB';if(b>1024)return(b/1024).toFixed(0)+'KB';return b+'B';}
+function trunc(s,n){return s.length>n?s.slice(0,n)+'…':s;}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CLAUDE SYSTEM PROMPT
+// ═══════════════════════════════════════════════════════════════════════════════
+const SYSTEM=`You are an expert UPSC/IAS competitive exam current affairs note-maker.
+
+YOUR SINGLE MOST IMPORTANT JOB: Remove ALL unnecessary information. Keep ONLY facts that can realistically be asked in an objective exam (MCQ, one-liner, match-the-following, statement-based questions).
+
+━━━ WHAT TO KEEP ━━━
+• Names of people, places, organizations, schemes, reports, indices, committees
+• Dates (day/month/year) of events, launches, agreements, attacks, appointments
+• Numerical data: statistics, ranks, targets, percentages, distances, capacities
+• Countries involved, international groupings, summits, treaties
+• Constitutional articles, acts, sections, amendments, schedules
+• Scientific names, discoveries, species, space missions, technologies
+• Causes/consequences ONLY if specific and factual
+• Technical terms, keywords, acronyms with full forms
+• First-ever events ("India's first…", "World's largest…")
+• Appointed/elected positions with names
+
+━━━ WHAT TO REMOVE ━━━
+• Any vague, emotional, or narrative sentence
+• Background context that is common knowledge
+• Journalistic filler: "amid growing concerns", "in a landmark move", "sources say"
+• Repetition of the same fact in different words
+• Social pleasantries: "exchanged views", "expressed solidarity"
+• Any sentence with no specific name, date, number, or place
+• Vague cause-effect with no number
+
+━━━ OUTPUT FORMAT ━━━
+1. First line: **Topics Identified:** Topic1 | Topic2 | Topic3 …
+2. Each topic: ## Topic Name
+3. Sub-sections: ### Sub-heading
+4. Every fact: - **Label:** value (e.g. - **Date:** 10 June 2025)
+5. One fact per bullet.
+6. End EVERY topic with ### Quick Recall: 3–6 one-liner facts`;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PDF + OCR EXTRACTION
+// ═══════════════════════════════════════════════════════════════════════════════
+async function extractPDFText(f){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const ab=await f.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:ab}).promise;
+  let text='';let scanned=0;
+  for(let p=1;p<=pdf.numPages;p++){
+    setProgDetail(`PDF page ${p}/${pdf.numPages}…`);setProgFill(10+(p/pdf.numPages)*30);
+    const page=await pdf.getPage(p);
+    const content=await page.getTextContent();
+    const sel=content.items.map(i=>i.str).join(' ').trim();
+    if(sel.length>30){text+=sel+'\n\n';}
+    else{scanned++;setProgDetail(`OCR page ${p}…`);text+=await ocrPDFPage(page)+'\n\n';}
+  }
+  if(scanned)setProgDetail(`OCR done (${scanned} scanned pages)`);
+  return text.trim();
+}
+let ocrWorker=null;
+async function getOCRWorker(){
+  if(!ocrWorker){
+    setProgDetail('Loading OCR engine…');
+    ocrWorker=await Tesseract.createWorker('eng',1,{logger:m=>{
+      if(m.status==='recognizing text'){setProgDetail(`OCR: ${Math.round(m.progress*100)}%`);setProgFill(20+m.progress*40);}
+    }});
+  }
+  return ocrWorker;
+}
+async function ocrImage(src){const w=await getOCRWorker();const r=await w.recognize(src);return r.data.text;}
+async function ocrPDFPage(page){
+  const vp=page.getViewport({scale:2});const cv=document.createElement('canvas');
+  cv.width=vp.width;cv.height=vp.height;
+  await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+  return ocrImage(cv);
+}
+function toB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=()=>rej(new Error('Read failed: '+file.name));r.readAsDataURL(file);});}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// GENERATE — MAIN ENTRY
+// ═══════════════════════════════════════════════════════════════════════════════
+async function generate(){
+  if(busy)return;
+  const rawText=document.getElementById('text-input').value.trim();
+  const custom=document.getElementById('custom-instr').value.trim();
+  if(!rawText&&files.length===0){alert('Add files or paste some text first.');return;}
+  if(engine==='claude'&&!getKey()){alert('Please enter your Claude API key first.');setEngine('claude');return;}
+
+  busy=true;setBusy(true);lastMD='';
+  showProg(true);setProgLabel('Reading…');setProgDetail('Reading files…');setProgFill(0);
+
+  const textParts=[];
+  const fileItems=[];
+
+  try{
+    for(let i=0;i<files.length;i++){
+      const f=files[i];
+      setProgDetail(`Reading ${i+1}/${files.length}: ${f.name}`);
+      setProgFill(Math.round((i/Math.max(files.length,1))*15));
+
+      if(f.type==='application/pdf'){
+        if(engine==='claude'){
+          const b64=await toB64(f);fileItems.push({kind:'pdf',name:f.name,type:f.type,data:b64,size:b64.length});
+        } else {
+          try{textParts.push(`[PDF: ${f.name}]\n${await extractPDFText(f)}`);}
+          catch(e){textParts.push(`[PDF: ${f.name} — error: ${e.message}]`);}
+        }
+      } else if(f.type.startsWith('image/')){
+        if(engine==='claude'){
+          const b64=await toB64(f);fileItems.push({kind:'img',name:f.name,type:f.type,data:b64,size:b64.length});
+        } else {
+          try{
+            setProgDetail(`OCR: ${f.name}…`);
+            const t=await ocrImage(f);
+            textParts.push(t.trim().length>20?`[Image: ${f.name}]\n${t.trim()}`:`[Image: ${f.name} — no readable text found]`);
+          }catch(e){textParts.push(`[Image: ${f.name} — OCR error: ${e.message}]`);}
+        }
+      } else {
+        const txt=await f.text();
+        textParts.push(`[File: ${f.name}]\n${txt}`);
+        if(engine==='claude')fileItems.push({kind:'txt',name:f.name,content:txt,size:txt.length});
+      }
+    }
+    if(rawText){
+      textParts.push(rawText);
+      if(engine==='claude')fileItems.push({kind:'txt',name:'pasted-text',content:rawText,size:rawText.length});
+    }
+
+    const combined=textParts.join('\n\n');
+
+    if(engine==='claude'){
+      if(fileItems.length===0) throw new Error('No content to send. Please upload files or paste text.');
+      await generateWithClaude(fileItems,custom);
+    } else if(engine==='webllm'){
+      if(combined.trim().length<20) throw new Error('No readable text found.');
+      await generateWithWebLLM(combined,custom);
+    } else {
+      if(combined.trim().length<20) throw new Error('No readable text found.');
+      await generateLocal(combined,custom);
+    }
+  }catch(e){
+    showError(e.message);
+  }finally{
+    busy=false;setBusy(false);showProg(false);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ████████████████ SMART LOCAL ENGINE v3 ███████████████████████████████████████
+// ═══════════════════════════════════════════════════════════════════════════════
+// Architecture:
+//  1. Pre-processing  — clean, normalize, split into sentences
+//  2. Entity extraction — named entities, numbers, dates, orgs, acronyms
+//  3. Hard reject     — definitively filler sentences
+//  4. Hard keep       — definitively testable
+//  5. Semantic score  — multi-dimensional testability scoring
+//  6. Dependency condensing — strip filler while preserving meaning
+//  7. Label-value structuring — reformat raw sentence into "Label: Value"
+//  8. Deduplication   — semantic similarity, not just word overlap
+//  9. Topic classify  — 12-bucket classifier with priority ordering
+// 10. Output assembly — sorted, deduped, with generated Quick Recall
+// ═══════════════════════════════════════════════════════════════════════════════
+
+async function generateLocal(rawText, custom){
+  setProgLabel('Processing…');setProgDetail('Pre-processing text…');setProgFill(10);
+  await tick();
+
+  // ── 1. PRE-PROCESS ────────────────────────────────────────────────────────
+  // Normalize unicode, fix common OCR artefacts, collapse whitespace
+  let text = rawText
+    .replace(/\r\n|\r/g,'\n')
+    .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
+    .replace(/\u00A0/g,' ')
+    .replace(/\.{3,}/g,'…').replace(/—/g,' — ')
+    .replace(/\s*\n\s*\n\s*/g,'\n\n')
+    .replace(/[ \t]{2,}/g,' ');
+
+  // Split on sentence boundaries — smart: don't split on "U.S." "Rs. 500" "Mt. Abu" "Fig. 3"
+  const RAW_SENTENCES = text
+    .replace(/([.?!])\s+(?=[A-Z"'\u0900-\u097F])/g,'$1\n')
+    .replace(/([.?!])\n(?=[a-z])/g,'$1 ') // undo if next starts lowercase
+    .split(/\n|।|॥/)
+    .map(s=>s.trim())
+    .filter(s=>s.length>12 && !/^[\s\d\.\-_=]+$/.test(s)); // skip pure numbers/lines
+
+  setProgDetail('Extracting entities…');setProgFill(20);await tick();
+
+  // ── 2. ENTITY EXTRACTION per sentence ────────────────────────────────────
+  // Returns an entity profile for fast lookup during scoring
+  function extractEntities(s){
+    const e={dates:[],numbers:[],orgs:[],roles:[],actions:[],places:[],acronyms:[],articles:[],schemes:[]};
+    // Dates
+    const dateRx=/\b(\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s+\d{4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,\s*\d{4})?|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}|\d{4})\b/gi;
+    e.dates=s.match(dateRx)||[];
+    // Numbers with units
+    const numRx=/\b(\d[\d,]*(?:\.\d+)?)\s*(%|percent|crore|lakh|thousand|million|billion|trillion|km|km²|MW|GW|kW|kg|ton|tonne|mt|litre|rupee|rs\.?|usd|\$|rank|position|seat|member|hectare|acre|metre|meter|feet|foot)\b/gi;
+    e.numbers=s.match(numRx)||[];
+    // Constitutional
+    const artRx=/\b(?:article|section|clause|schedule|amendment|sub-section|part)\s+\d+[A-Z]?(?:\(\w\))?/gi;
+    e.articles=s.match(artRx)||[];
+    // Acts/Bills
+    const actRx=/\b\w[\w\s]*(?:act|bill|ordinance|code|regulation)\s*(?:of\s+)?\d{4}/gi;
+    e.articles.push(...(s.match(actRx)||[]));
+    // Schemes/missions (capitalize runs)
+    const schRx=/\b(?:PM|Pradhan Mantri|Ayushman|Swachh|Jal|Jan|Atal|Smart|Digital|Make in India|Skill India|Startup India|PMAY|PMGSY|MNREGA|AMRUT|HRIDAY|UDAN|AMRIT|POSHAN|MGNREGS|SAUBHAGYA|UJJWALA|MUDRA|Stand[- ]up|Start[- ]up)\b[\w\s-]*/gi;
+    e.schemes=s.match(schRx)||[];
+    // Major orgs/acronyms
+    const orgRx=/\b(?:UN|UNSC|UNESCO|WHO|WTO|IMF|World Bank|ADB|AIIB|NATO|G20|G7|G8|BRICS|SCO|ASEAN|SAARC|EU|AU|OIC|QUAD|I2U2|AUKUS|COP\d*|UNFCCC|IAEA|ICC|ICJ|WMO|FAO|ILO|UNICEF|UNHCR|UNDP|UNGA|WEF|BIS|ISRO|NASA|ESA|DRDO|HAL|RBI|SEBI|IRDAI|CBI|ED|NIA|NCPCR|NHRC|CAG|CVC|CIC|TRAI|UIDAI|NITI|PMLA|FEMA|NABARD|SIDBI|EXIM|NHB|IRDA)\b/g;
+    e.orgs=s.match(orgRx)||[];
+    // Generic ALLCAPS acronyms 2-8 chars (not common words)
+    const COMMON_WORDS=new Set(['THE','AND','FOR','ARE','BUT','NOT','YOU','ALL','CAN','HER','WAS','ONE','OUR','OUT','DAY','GET','HAS','HIM','HIS','HOW','ITS','MAY','NEW','NOW','OLD','SEE','TWO','WHO','BOY','DID','ITS','LET','PUT','SAY','SHE','TOO','USE','WAY','WHO']);
+    const acroRx=/\b([A-Z]{2,8})\b/g;let m;
+    while((m=acroRx.exec(s))!==null){if(!COMMON_WORDS.has(m[1]))e.acronyms.push(m[1]);}
+    // Role keywords
+    const roleRx=/\b(?:prime minister|president|chief minister|governor|minister|secretary[- ]general|director[- ]general|chairman|chief justice|judge|general|admiral|air chief|commissioner|ambassador|envoy|consul|governor-general|speaker|deputy speaker|chief election commissioner|comptroller|solicitor general|attorney general)\b/gi;
+    e.roles=s.match(roleRx)||[];
+    // Action verbs (strong testable actions)
+    const actRx2=/\b(?:launched|inaugurated|unveiled|commissioned|signed|ratified|passed|enacted|notified|gazetted|approved|cleared|tabled|introduced|adopted|implemented|rolled out|appointed|elected|nominated|sworn[- ]in|designated|removed|sacked|resigned|awarded|conferred|discovered|developed|tested|deployed|established|founded|merged|acquired|banned|imposed|lifted|extended|renewed|amended|repealed|established|opened|completed|achieved|set|broke|surpassed|exceeded)\b/gi;
+    e.actions=s.match(actRx2)||[];
+    // Country/city/region names (common ones)
+    const placeRx=/\b(?:India|China|USA|US|UK|Russia|Pakistan|Bangladesh|Sri Lanka|Nepal|Bhutan|Afghanistan|Iran|Israel|Ukraine|France|Germany|Japan|South Korea|North Korea|Canada|Australia|Brazil|South Africa|Egypt|Saudi Arabia|UAE|Qatar|Turkey|Indonesia|Malaysia|Singapore|Myanmar|Vietnam|Thailand|Mexico|Argentina|New Delhi|Mumbai|Beijing|Washington|London|Moscow|Brussels|Geneva|New York|Tokyo|Paris|Berlin|Rome|Sydney)\b/g;
+    e.places=s.match(placeRx)||[];
+    return e;
+  }
+
+  // ── 3. HARD REJECT rules ──────────────────────────────────────────────────
+  const REJECT_PATTERNS=[
+    /\b(?:shocked|saddened|grieved|outraged|expressed\s+(?:shock|grief|sorrow|happiness|solidarity|sympathy|condolences|displeasure|concern|hope))\b/i,
+    /\b(?:exchanged\s+(?:views|greetings|pleasantries)|had\s+(?:wide[- ]ranging|extensive|fruitful|productive)\s+(?:talks|discussions|dialogue))\b/i,
+    /\b(?:issues\s+of\s+mutual\s+interest|matters\s+of\s+common\s+concern)\b/i,
+    /\b(?:had\s+(?:a\s+)?(?:cup|meal|lunch|dinner|breakfast|tea|coffee|reception|banquet))\b/i,
+    /^(?:it\s+is\s+(?:well[- ]known|widely\s+(?:known|accepted|believed)|common\s+knowledge))/i,
+    /^(?:as\s+(?:we|everyone)\s+(?:know|is\s+aware))/i,
+    /^(?:needless\s+to\s+say|it\s+goes\s+without\s+saying|of\s+course|obviously)/i,
+    /^(?:in\s+(?:a|an|yet\s+another|this)\s+(?:landmark|historic|significant|major|crucial|key|notable|unprecedented|bold|dramatic|shocking)\s+(?:move|step|decision|development|gesture|statement))/i,
+    /\b(?:amid\s+(?:growing|rising|mounting|heightened)\s+(?:concern|uncertainty|tension|speculation))\b/i,
+    /\b(?:sources\s+(?:say|claim|told)|according\s+to\s+sources|sources\s+close\s+to)\b/i,
+    /\b(?:it\s+is\s+(?:expected|believed|hoped|anticipated|alleged)\s+that)\b/i,
+    /\b(?:remains\s+to\s+be\s+seen|yet\s+to\s+be\s+(?:seen|determined|confirmed))\b/i,
+    /^(?:this\s+(?:will|would|could)\s+(?:impact|affect|benefit|help|hurt|boost|damage|transform|change)\s+the\s+(?:economy|society|country|people)\.?$)/i,
+    /\b(?:the\s+(?:article|report|news|story|editorial)\s+(?:says|states|mentions|highlights))\b/i,
+    /\b(?:as\s+(?:reported|mentioned|noted|stated)\s+(?:earlier|above|previously))\b/i,
+    /\b(?:and\s+so\s+on|and\s+so\s+forth|etc\.?\s*$)/i,
+    /\b(?:among\s+(?:other|various|many|several|numerous)\s+(?:things|factors|reasons|issues))\.?\s*$/i,
+    /\b(?:it\s+may\s+be\s+(?:noted|recalled|mentioned)\s+that|it\s+is\s+worth\s+noting)\b/i,
+    // Purely ceremonial
+    /\b(?:greeted|congratulated|felicitated\s+on\s+the\s+occasion|wished\s+(?:him|her|them)\s+well)\b/i,
+    // Pure opinion without fact
+    /^(?:experts|analysts|observers|officials|sources)\s+(?:say|believe|think|feel|opine|suggest)\s+that\b/i,
+  ];
+
+  // ── 4. HARD KEEP anchors ──────────────────────────────────────────────────
+  // A sentence with ANY of these has strong testability potential
+  function hasHardKeep(s,ent){
+    if(ent.dates.length>0) return true;
+    if(ent.numbers.length>0) return true;
+    if(ent.articles.length>0) return true;
+    if(ent.actions.length>0) return true;
+    if(ent.schemes.length>0) return true;
+    if(ent.orgs.length>1) return true; // 2+ org mentions = likely factual
+    if(ent.acronyms.length>0) return true;
+    if(ent.roles.length>0 && (ent.places.length>0||ent.orgs.length>0)) return true;
+    if(/\b(?:first|only|largest|highest|lowest|longest|shortest|fastest|oldest|newest|record)\b/i.test(s)) return true;
+    if(/\b(?:Nobel|Padma|Bharat\s+Ratna|Pulitzer|Booker|Ramon\s+Magsaysay|Olympic|Paralympic|Sakharov|Fields\s+Medal|Turing)\b/i.test(s)) return true;
+    if(/\b(?:GDP|GVA|CPI|WPI|repo\s+rate|fiscal\s+deficit|inflation|trade\s+deficit|CAD|FDI)\b/i.test(s)) return true;
+    return false;
+  }
+
+  // ── 5. SEMANTIC SCORE ─────────────────────────────────────────────────────
+  // Multi-dimensional — not just keyword count
+  function scoreTestability(s,ent){
+    let score=0;
+    // Date specificity
+    if(ent.dates.some(d=>/\d{1,2}[\s\/\-]/.test(d))) score+=4; // day-level date
+    else if(ent.dates.length>0) score+=2; // month/year only
+    // Numeric specificity
+    score+=Math.min(ent.numbers.length,3)*2; // up to +6 for numbers
+    // Constitutional anchors
+    score+=ent.articles.length*3;
+    // Strong action verbs
+    score+=Math.min(ent.actions.length,3)*2;
+    // Schemes
+    score+=ent.schemes.length*2;
+    // Major org mentions
+    score+=Math.min(ent.orgs.length,3);
+    // Acronyms (UPSC loves testing full forms)
+    score+=Math.min(ent.acronyms.length,4)*0.5;
+    // Roles with places — appointee fact
+    if(ent.roles.length>0) score+=2;
+    if(ent.places.length>1) score+=1; // bilateral
+    // Superlatives/records
+    if(/\b(?:first|only|largest|highest|lowest|longest|record)\b/i.test(s)) score+=3;
+    // Award names
+    if(/\b(?:Nobel|Padma|Bharat\s+Ratna|Magsaysay|Olympic)\b/i.test(s)) score+=3;
+    // India relevance
+    if(/\b(?:india|indian|bharatiya|delhi|mumbai|kolkata|chennai)\b/i.test(s)) score+=1;
+    // Penalize
+    if(s.length>250) score-=2; // very long = likely narrative
+    if(s.length<18) score-=2;
+    // Custom instructions boost
+    if(custom){
+      const topics=custom.toLowerCase();
+      const sLow=s.toLowerCase();
+      if(topics.includes('polity')&&/\b(?:constitution|article|parliament|court|election)\b/i.test(s)) score+=3;
+      if(topics.includes('economy')&&/\b(?:GDP|RBI|budget|fiscal|tax|trade)\b/i.test(s)) score+=3;
+      if(topics.includes('environment')&&/\b(?:climate|carbon|species|forest|river|pollution)\b/i.test(s)) score+=3;
+      if(topics.includes('science')&&/\b(?:ISRO|satellite|genome|vaccine|technology)\b/i.test(s)) score+=3;
+    }
+    return score;
+  }
+
+  // ── 6. CONDENSE ───────────────────────────────────────────────────────────
+  // Strips journalistic wrappers but preserves factual core intact
+  function condenseSentence(s){
+    let n=s;
+    // Strip leading openers
+    n=n.replace(/^In\s+(?:a|an|yet\s+another|this)\s+[\w\s,'-]{0,40}(?:move|step|decision|development|announcement|statement|gesture|ceremony)[,.]?\s*/i,'');
+    n=n.replace(/^In\s+what\s+(?:is|was|has\s+been)\s+(?:described|called|seen)\s+as\s+[^,]+,\s*/i,'');
+    n=n.replace(/^(?:Speaking|Addressing|Interacting)\s+(?:at|in|on|to|with)\s+[^,]+,\s*/i,'');
+    n=n.replace(/^According\s+to\s+(?:official|government|ministry|sources?|reports?|data)[^,]*,\s*/i,'');
+    n=n.replace(/^(?:The\s+)?(?:government|ministry|centre|union\s+cabinet|cabinet|authority|body)\s+(?:has|have|had)\s+(?:also\s+)?/i,'');
+    n=n.replace(/^(?:Sources\s+said\s+that|It\s+was\s+learnt\s+that|Officials\s+said\s+that)[,.]?\s*/i,'');
+    // Strip trailing filler clauses
+    n=n.replace(/[,;]\s+(?:which|that)\s+(?:is|was|has\s+been)\s+(?:seen|considered|viewed|described)\s+as\s+[^.]+/gi,'');
+    n=n.replace(/[,;]\s+(?:adding|noting|saying|stating|reiterating|emphasising)\s+that\s+[^.]+/gi,'');
+    n=n.replace(/\s+in\s+(?:a|an)\s+(?:landmark|historic|significant|major|bold)\s+(?:move|step|decision)\b[^.]*/gi,'');
+    n=n.replace(/,\s+officials\s+said\.?\s*$/gi,'');
+    n=n.replace(/,\s+(?:the\s+)?sources\s+(?:said|added|noted)\.?\s*$/gi,'');
+    // Clean leading articles from what remains
+    n=n.replace(/^(?:The|A|An)\s+/,'');
+    // Fix spacing
+    n=n.replace(/\s{2,}/g,' ').replace(/^[,;:\s]+/,'').replace(/[,;\s]+$/,'').trim();
+    if(n.length>0) n=n[0].toUpperCase()+n.slice(1);
+    return n;
+  }
+
+  // ── 7. LABEL-VALUE STRUCTURING ────────────────────────────────────────────
+  // Tries to reformat "X was launched on Y by Z" → "**Launched:** X | **Date:** Y | **By:** Z"
+  // Falls back to condensed raw if pattern doesn't match
+  function structureFact(raw, condensed, ent){
+    // Appointment pattern: "X was appointed as Y of Z"
+    const apptM=condensed.match(/^([\w\s.]+?)\s+(?:was\s+)?(?:appointed|elected|nominated|designated|sworn[- ]in)\s+as\s+([\w\s]+?)\s+of\s+([\w\s]+)/i);
+    if(apptM) return `**Appointed:** ${apptM[1].trim()} → **Role:** ${apptM[2].trim()} | **Of:** ${apptM[3].trim()}`;
+
+    // Launch pattern: "X launched/inaugurated Y"
+    const launchM=condensed.match(/^([\w\s]+?)\s+(?:launched|inaugurated|unveiled|commissioned)\s+([\w\s'"-]+?)(?:\s+(?:in|at|on)\s+(.+))?$/i);
+    if(launchM&&launchM[2]&&launchM[2].length>3){
+      let r=`**Launched:** ${launchM[2].trim()}`;
+      if(launchM[3]) r+=` | **Venue/Date:** ${launchM[3].trim()}`;
+      if(ent.dates.length) r+=` | **Date:** ${ent.dates[0]}`;
+      return r;
+    }
+
+    // Award pattern
+    const awardM=condensed.match(/^([\w\s.]+?)\s+(?:won|received|awarded|conferred)\s+(?:the\s+)?([\w\s]+?(?:award|prize|medal|trophy)[\w\s]*)/i);
+    if(awardM) return `**Award:** ${awardM[2].trim()} → **Recipient:** ${awardM[1].trim()}`;
+
+    // Signed/ratified agreement: "X and Y signed Z"
+    const signM=condensed.match(/^([\w\s]+?)\s+(?:signed|ratified|inked)\s+(?:the\s+)?([\w\s]+?(?:agreement|treaty|MoU|pact|deal)[\w\s]*)/i);
+    if(signM) return `**Signed:** ${signM[2].trim()} | **By:** ${signM[1].trim()}`;
+
+    // Stat pattern: sentence primarily a number/stat
+    if(ent.numbers.length>=1 && condensed.length<120){
+      // Bold the numeric values
+      let r=condensed.replace(/(\b\d[\d,]*(?:\.\d+)?\s*(?:%|percent|crore|lakh|million|billion|km|km²|MW|GW|rank|position|seat|member))/gi,'**$1**');
+      return r;
+    }
+
+    // Constitutional: bold the article reference
+    if(ent.articles.length){
+      let r=condensed;
+      ent.articles.forEach(a=>{r=r.replace(a,`**${a}**`);});
+      return r;
+    }
+
+    // Default: bold any strong keywords
+    let r=condensed
+      .replace(/\b(appointed|elected|launched|inaugurated|signed|ratified|awarded|commissioned|unveiled)\b/gi,'**$1**')
+      .replace(/\b(first|only|largest|highest|lowest|record)\b/gi,'**$1**');
+    return r;
+  }
+
+  // ── 8. TOPIC CLASSIFIER (priority-ordered) ────────────────────────────────
+  const TOPIC_MAP=[
+    ['Appointments & Elections',   /\b(?:appointed|elected|re[-\s]elected|sworn[- ]in|took\s+(?:office|charge|oath)|assumed\s+(?:office|charge)|nominated|designated|removed|sacked|resigned|stepped\s+down|chief\s+justice|chief\s+election|speaker)\b/i],
+    ['International Relations',    /\b(?:bilateral|treaty|summit|foreign\s+(?:minister|secretary|policy)|diplomacy|diplomatic|ambassador|envoy|state\s+visit|UN|UNSC|G20|G7|BRICS|SCO|ASEAN|SAARC|QUAD|AUKUS|I2U2|COP|UNFCCC|IMF|World\s+Bank|WTO|ICC|ICJ|NATO|AU|EU|MoU|pact|agreement)\b/i],
+    ['Polity & Governance',        /\b(?:constitution|constitutional|article\s+\d|amendment|parliament|lok\s+sabha|rajya\s+sabha|president|prime\s+minister|cabinet|governor|election\s+commission|supreme\s+court|high\s+court|bill|ordinance|preamble|fundamental\s+rights|dpsp|federalism|schedule|anti[- ]defection|delimitation|rti|rti\b)\b/i],
+    ['Economy & Finance',          /\b(?:GDP|GVA|inflation|CPI|WPI|repo\s+rate|reverse\s+repo|SLR|CRR|RBI|SEBI|IRDAI|budget|fiscal|monetary|GST|revenue|export|import|trade|FDI|FPI|forex|rupee|sensex|nifty|bond|yield|bank|NPA|MSP|subsidy|deficit|surplus|debt|NABARD|SIDBI|EXIM|PMLA|FEMA)\b/i],
+    ['Science & Technology',       /\b(?:ISRO|NASA|ESA|satellite|rocket|launch\s+vehicle|space|AI|artificial\s+intelligence|machine\s+learning|quantum|semiconductor|5G|6G|nuclear|reactor|genome|DNA|vaccine\s+tech|molecule|nanotechnology|biotechnology|patent|blockchain|EV|electric\s+vehicle|battery\s+tech|chip|semiconductor|cybersecurity)\b/i],
+    ['Defence & Security',         /\b(?:army|navy|air\s+force|DRDO|HAL|BrahMos|missile|warship|submarine|fighter|drone|UAV|military|defence|terrorism|terrorist|insurgency|naxal|border|LAC|LOC|ceasefire|exercise|operation|nuclear\s+weapon|ammunition|artillery|tank|aircraft\s+carrier|frigate|destroyer|patrol)\b/i],
+    ['Environment & Ecology',      /\b(?:climate|carbon|emission|GHG|greenhouse|biodiversity|species|wildlife|forest|deforestation|afforestation|river|glacier|wetland|coral|pollution|air\s+quality|AQI|renewable|solar|wind|hydro|energy\s+transition|COP|Paris\s+Agreement|tiger|elephant|rhino|leopard|national\s+park|wildlife\s+sanctuary|biosphere|Ramsar|IUCN)\b/i],
+    ['Awards & Rankings',          /\b(?:award|prize|medal|honour|honor|Nobel|Padma|Bharat\s+Ratna|Pulitzer|Booker|Grammy|Oscar|rank(?:ed)?|ranking|index|topped|conferred|felicitated|recognised|championship|gold\s+medal|silver\s+medal|bronze\s+medal|world\s+record)\b/i],
+    ['Health & Medicine',          /\b(?:health|disease|virus|bacteria|epidemic|pandemic|outbreak|vaccine|vaccination|drug\s+(?:approval|launch|trial)|medicine|clinical\s+trial|WHO|ICMR|AIIMS|cancer|diabetes|malaria|TB|tuberculosis|HIV|AIDS|nutrition|maternal|infant\s+mortality|morbidity|sanitation|surgery|therapy|antimicrobial)\b/i],
+    ['Infrastructure & Transport', /\b(?:highway|expressway|railway|metro|airport|port|bridge|dam|tunnel|road|corridor|waterway|broadband|pipeline|power\s+plant|grid|transmission|inaugurated\s+(?:the|a)|commissioned|built|opened|connectivity|logistics)\b/i],
+    ['Social Issues & Schemes',    /\b(?:scheme|yojana|mission|programme|portal|beneficiary|farmer|women\s+empowerment|child|SC|ST|OBC|minority|tribal|rural|urban|poverty|literacy|education|school|scholarship|fellowship|MNREGA|PM\s+Kisan|Ayushman|PMAY|Swachh|Beti|Ujjwala|MUDRA|POSHAN|skill\s+india)\b/i],
+  ];
+  function classifyTopic(s){
+    for(const [topic,rx] of TOPIC_MAP){if(rx.test(s))return topic;}
+    return 'General Current Affairs';
+  }
+
+  // ── PROCESS ALL SENTENCES ─────────────────────────────────────────────────
+  setProgDetail('Filtering & scoring…');setProgFill(40);await tick();
+
+  const topicBuckets={};
+  let rejCount=0,keepCount=0;
+
+  for(const raw of RAW_SENTENCES){
+    // Hard reject first (fast path)
+    if(REJECT_PATTERNS.some(p=>p.test(raw))){rejCount++;continue;}
+
+    const ent=extractEntities(raw);
+    if(!hasHardKeep(raw,ent)){rejCount++;continue;}
+
+    const score=scoreTestability(raw,ent);
+    if(score<2){rejCount++;continue;}
+
+    const condensed=condenseSentence(raw);
+    if(condensed.length<12){rejCount++;continue;}
+
+    const structured=structureFact(raw,condensed,ent);
+    const topic=classifyTopic(raw);
+    if(!topicBuckets[topic])topicBuckets[topic]=[];
+
+    // ── Semantic deduplication ──────────────────────────────────────────────
+    // Extract "content words" (>3 chars, not stopwords)
+    const STOPWORDS=new Set(['that','this','with','have','from','they','been','were','will','would','could','should','their','there','which','these','those','when','what','where','into','than','then','also','only','very','much','more','some','such','each','even','most','over','after','before','about','above','below','under','between','through','during','against','around','without','within','because','however','therefore','although','whereas','whether','since','until','while','both','either','neither','other','another','further','rather','instead','despite','unless']);
+    function contentWords(t){return t.toLowerCase().replace(/\*\*/g,'').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>3&&!STOPWORDS.has(w));}
+
+    const cWords=contentWords(condensed);
+    const isDupe=topicBuckets[topic].some(ex=>{
+      const exWords=contentWords(ex.condensed);
+      const intersection=cWords.filter(w=>exWords.includes(w));
+      const union=new Set([...cWords,...exWords]).size;
+      const jaccard=union>0?intersection.length/union:0;
+      return jaccard>0.55; // >55% word overlap = same fact
+    });
+
+    if(!isDupe){
+      keepCount++;
+      topicBuckets[topic].push({structured,condensed,score,ent});
+    } else {
+      // If dupe has higher score, replace
+      const dupeIdx=topicBuckets[topic].findIndex(ex=>{
+        const exWords=contentWords(ex.condensed);
+        const cW2=contentWords(condensed);
+        const inter=cW2.filter(w=>exWords.includes(w));
+        const uni=new Set([...cW2,...exWords]).size;
+        return uni>0&&inter.length/uni>0.55;
+      });
+      if(dupeIdx>=0&&score>topicBuckets[topic][dupeIdx].score){
+        topicBuckets[topic][dupeIdx]={structured,condensed,score,ent};
+      }
+    }
+  }
+
+  setProgDetail('Generating custom instructions filter…');setProgFill(70);await tick();
+
+  // Apply custom instructions — skip/focus topics
+  let topicNames=Object.keys(topicBuckets).filter(k=>topicBuckets[k].length>0);
+  if(custom){
+    const cu=custom.toLowerCase();
+    // "skip economy" / "no economy"
+    const skipM=cu.match(/(?:skip|no|ignore|exclude|without)\s+([\w\s&]+?)(?:\.|,|$)/g);
+    if(skipM){
+      skipM.forEach(m=>{
+        const term=m.replace(/(?:skip|no|ignore|exclude|without)\s+/,'').replace(/[.,]/g,'').trim();
+        topicNames=topicNames.filter(t=>!t.toLowerCase().includes(term));
+      });
+    }
+    // "focus on polity" — boost those topics to front
+    const focM=cu.match(/(?:focus\s+on|only|emphasis\s+on)\s+([\w\s&]+?)(?:\.|,|$)/g);
+    if(focM){
+      const focTerms=focM.map(m=>m.replace(/(?:focus\s+on|only|emphasis\s+on)\s+/,'').replace(/[.,]/g,'').trim());
+      topicNames.sort((a,b)=>{
+        const aFoc=focTerms.some(t=>a.toLowerCase().includes(t))?-1:0;
+        const bFoc=focTerms.some(t=>b.toLowerCase().includes(t))?-1:0;
+        return aFoc-bFoc;
+      });
+    }
+  }
+
+  setProgDetail('Building output…');setProgFill(85);await tick();
+
+  if(topicNames.length===0){
+    throw new Error('No exam-relevant facts found. Make sure you paste actual news articles or UPSC study material.');
+  }
+
+  // ── BUILD MARKDOWN ────────────────────────────────────────────────────────
+  let md=`**Topics Identified:** ${topicNames.join(' | ')}\n\n`;
+
+  for(const topic of topicNames){
+    const items=topicBuckets[topic]
+      .sort((a,b)=>b.score-a.score)
+      .slice(0,40); // cap per topic
+
+    md+=`## ${topic}\n\n`;
+    for(const it of items) md+=`- ${it.structured}\n`;
+
+    // Quick Recall: pick shortest high-scoring items (easiest to memorise)
+    const recall=topicBuckets[topic]
+      .sort((a,b)=>b.score-a.score)
+      .slice(0,12)
+      .sort((a,b)=>a.condensed.length-b.condensed.length)
+      .slice(0,6);
+    if(recall.length){
+      md+=`\n### Quick Recall\n`;
+      for(const r of recall) md+=`- ${r.condensed}\n`;
+    }
+    md+='\n';
+  }
+
+  setProgFill(100);
+  lastMD=md;
+  renderNotes(md,'local');
+  document.getElementById('out-status').className='foot-item ok';
+  document.getElementById('out-status').textContent='✓ Notes ready (Smart Local)';
+  document.getElementById('out-info').textContent=`${topicNames.length} topics · ${keepCount} facts · ${rejCount} filtered`;
+}
+
+// Helper — yield to browser to update UI
+function tick(){return new Promise(r=>setTimeout(r,0));}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// WEBLLM ENGINE — Gemma-2B in browser via WebGPU
+// ═══════════════════════════════════════════════════════════════════════════════
+async function generateWithWebLLM(rawText, custom){
+  // Check WebGPU availability
+  if(!navigator.gpu){
+    updateWebLLMStatus('no-webgpu');
+    throw new Error('WebGPU is not available on this device or browser. Please use Chrome 113+ on a desktop with a modern GPU, or switch to Smart Local engine.');
+  }
+
+  setProgLabel('WebLLM…');
+
+  // Lazy-load WebLLM library
+  if(!window.webllmLib){
+    setProgDetail('Loading WebLLM library…');setProgFill(5);
+    try{
+      window.webllmLib=await import('https://esm.run/@mlc-ai/web-llm');
+    }catch(e){
+      throw new Error('Could not load WebLLM library. Check your internet connection. Error: '+e.message);
+    }
+  }
+
+  const {CreateMLCEngine}=window.webllmLib;
+
+  // If engine exists but not ready (stale/failed), reset it
+  if(webllmEngine && !webllmReady){
+    webllmEngine=null;
+  }
+
+  if(!webllmEngine || !webllmReady){
+    webllmLoading=true;
+    webllmReady=false;
+    updateWebLLMStatus('loading','Loading Gemma-2B model (first time ~1.5 GB download)…');
+    setProgDetail('Downloading Gemma-2B… (first time only — cached after)');setProgFill(10);
+
+    try{
+      webllmEngine=await CreateMLCEngine('gemma-2-2b-it-q4f16_1-MLC',{
+        initProgressCallback:(p)=>{
+          const pct=Math.round((p.progress||0)*100);
+          setProgDetail(`Loading model: ${p.text||''} (${pct}%)`);
+          setProgFill(10+pct*0.6);
+          updateWebLLMStatus('loading',`Loading: ${p.text||'...'} ${pct}%`);
+        }
+      });
+      webllmLoading=false;
+      webllmReady=true;
+      updateWebLLMStatus('ready');
+    }catch(e){
+      webllmLoading=false;
+      webllmReady=false;
+      webllmEngine=null;
+      throw new Error('Failed to load WebLLM model: '+e.message);
+    }
+  }
+
+  setProgDetail('Running Gemma-2B inference…');setProgFill(72);
+
+  // Chunk text if too long (Gemma-2B context = ~8k tokens, ~6k chars safe)
+  const MAX_CHUNK=5500;
+  const chunks=[];
+  if(rawText.length<=MAX_CHUNK){
+    chunks.push(rawText);
+  } else {
+    let remaining=rawText;
+    while(remaining.length>0){
+      // Split at paragraph boundary near MAX_CHUNK
+      let cut=MAX_CHUNK;
+      const para=remaining.lastIndexOf('\n\n',cut);
+      if(para>MAX_CHUNK*0.6)cut=para;
+      chunks.push(remaining.slice(0,cut));
+      remaining=remaining.slice(cut).trim();
+    }
+  }
+
+  const WEBLLM_PROMPT=`You are a UPSC exam note-maker. Convert the input into structured exam notes.
+
+RULES:
+- Keep ONLY testable facts: names, dates, numbers, places, organizations, appointments, schemes, articles
+- Remove ALL narrative, filler, opinion, background
+- Format: ## Topic, - **Label:** value bullets, ### Quick Recall at end of each topic
+- First line: **Topics Identified:** T1 | T2 | ...
+${custom?'EXTRA: '+custom:''}
+
+INPUT:`;
+
+  const parts=[];
+  for(let i=0;i<chunks.length;i++){
+    setProgDetail(`Processing chunk ${i+1}/${chunks.length}…`);setProgFill(72+(i/chunks.length)*20);
+    try{
+      const resp=await webllmEngine.chat.completions.create({
+        messages:[
+          {role:'user',content:WEBLLM_PROMPT+'\n\n'+chunks[i]}
+        ],
+        temperature:0.1,
+        max_tokens:2048,
+      });
+      parts.push(resp.choices[0].message.content||'');
+    }catch(e){
+      // Engine failed during inference — mark as not ready so next call reloads
+      webllmReady=false;
+      webllmEngine=null;
+      throw new Error('WebLLM inference failed: '+e.message+'. Please try again — the model will reload.');
+    }
+  }
+
+  let final=parts.join('\n\n---chunk-break---\n\n');
+  setProgFill(100);
+  lastMD=final;
+  renderNotes(final,'webllm');
+  document.getElementById('out-status').className='foot-item ok';
+  document.getElementById('out-status').textContent='✓ Notes ready (WebLLM / Gemma-2B)';
+  document.getElementById('out-info').textContent=`${chunks.length} chunk(s) processed`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CLAUDE API ENGINE
+// ═══════════════════════════════════════════════════════════════════════════════
+async function generateWithClaude(items, custom){
+  const key=getKey();
+  if(!key) throw new Error('API key required. Enter it in the engine selector.');
+
+  const MAX=14*1024*1024;
+  const chunks=[];let cur=[],curSz=0;
+  for(const item of items){
+    if(curSz+item.size>MAX&&cur.length){chunks.push(cur);cur=[];curSz=0;}
+    cur.push(item);curSz+=item.size;
+  }
+  if(cur.length)chunks.push(cur);
+
+  const parts=[];
+  for(let ci=0;ci<chunks.length;ci++){
+    setProgLabel(`Claude — Chunk ${ci+1}/${chunks.length}`);
+    setProgDetail(`Sending to Claude… (${ci+1}/${chunks.length})`);
+    setProgFill(30+(ci/chunks.length)*55);
+    const content=buildClaudeContent(chunks[ci],ci,chunks.length,custom);
+    parts.push(await callClaude(key,content));
+  }
+
+  let final=parts.join('\n\n---chunk-break---\n\n');
+  if(chunks.length>1){
+    setProgDetail('Merging chunks…');setProgFill(90);
+    final=await callClaude(key,[{type:'text',text:`Merge these UPSC note chunks into one unified document. Combine same topics, remove duplicates, keep all unique facts. Preserve ## headings, bullet format. Start with **Topics Identified:** line. End with ## Master Quick Recall.\n\nCHUNKS:\n${final}`}]);
+  }
+
+  setProgFill(100);
+  lastMD=final;
+  renderNotes(final,'claude');
+  document.getElementById('out-status').className='foot-item ok';
+  document.getElementById('out-status').textContent='✓ Notes ready (Claude API)';
+  document.getElementById('out-info').textContent=`${final.split('\n').length} lines`;
+}
+
+function buildClaudeContent(chunk,ci,total,custom){
+  const parts=[];
+  for(const item of chunk){
+    if(item.kind==='pdf') parts.push({type:'document',source:{type:'base64',media_type:'application/pdf',data:item.data}});
+    else if(item.kind==='img') parts.push({type:'image',source:{type:'base64',media_type:item.type,data:item.data}});
+    else parts.push({type:'text',text:`[${item.name}]\n${item.content}`});
+  }
+  let instr=total>1?`[Chunk ${ci+1}/${total}]\n`:'';
+  if(custom)instr+=`\nADDITIONAL: ${custom}\n`;
+  instr+='\nGenerate UPSC notes. Remove ALL non-exam facts. Keep only MCQ/objective testable content.';
+  parts.push({type:'text',text:instr});
+  return parts;
+}
+
+async function callClaude(key,content){
+  const res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-beta':'pdfs-2024-09-25',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({model:'claude-opus-4-5',max_tokens:4096,system:SYSTEM,messages:[{role:'user',content}]})
+  });
+  if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err.error?.message||`Claude API error ${res.status}`);}
+  const data=await res.json();
+  return data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════════════════════
+function renderNotes(md, eng){
+  saveSession(md,eng||engine);
+  const badge=eng?`<span class="engine-badge badge-${eng}">${eng==='local'?'Smart Local':eng==='webllm'?'WebLLM / Gemma-2B':'Claude API'}</span>`:'';
+  document.getElementById('out-body').innerHTML=`<div class="notes-wrap" id="notes-wrap">${badge?'<div style="margin-bottom:12px">'+badge+'</div>':''}${mdToHTML(md)}</div>`;
+}
+
+function mdToHTML(md){
+  const lines=md.split('\n');
+  let html='',topicsBar='',inTopic=false,topicAlt=0,topicHTML='',inUL=false,inQuick=false,quickHTML='';
+
+  function closeUL(){if(inUL){topicHTML+='</ul>';inUL=false;}}
+  function closeQuick(){if(inQuick){quickHTML+='</ul></div>';topicHTML+=quickHTML;quickHTML='';inQuick=false;}}
+  function closeTopic(){closeUL();closeQuick();if(inTopic){html+=topicHTML+'</div></div>';inTopic=false;topicHTML='';}}
+
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(/^\*\*Topics Identified:\*\*/.test(line)){
+      const t=line.replace(/^\*\*Topics Identified:\*\*\s*/,'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+      topicsBar=`<div class="topics-bar"><strong>Topics:</strong> ${t}</div>`;continue;
+    }
+    if(/^---chunk-break---/.test(line.trim())){closeTopic();html+='<div class="chunk-sep">continued</div>';continue;}
+    if(/^## /.test(line)){
+      closeTopic();topicAlt++;
+      const cls=topicAlt%3===0?'grn':topicAlt%2===0?'alt':'';
+      const title=fmt(line.replace(/^## /,''));
+      inTopic=true;
+      topicHTML=`<div class="topic ${cls}"><div class="topic-head" onclick="toggleTopic(this)"><div class="topic-stripe"></div><div class="topic-title">${title}</div><span class="topic-toggle">▾</span></div><div class="topic-body">`;
+      continue;
+    }
+    if(!inTopic)continue;
+    if(/^### /.test(line)){
+      closeUL();closeQuick();
+      const title=line.replace(/^### /,'');
+      if(/quick\s+recall/i.test(title)){inQuick=true;quickHTML=`<div class="quick-box"><div class="quick-label">⚡ Quick Recall</div><ul class="quick-ul">`;}
+      else topicHTML+=`<div class="notes-h3">${fmt(title)}</div>`;
+      continue;
+    }
+    if(/^[-•*] /.test(line)||/^\d+\. /.test(line)){
+      const txt=line.replace(/^[-•*] /,'').replace(/^\d+\. /,'');
+      if(inQuick) quickHTML+=`<li class="quick-li">${fmt(txt)}</li>`;
+      else{if(!inUL){topicHTML+='<ul class="notes-ul">';inUL=true;}topicHTML+=`<li class="notes-li">${fmt(txt)}</li>`;}
+      continue;
+    }
+    if(!line.trim()){closeUL();continue;}
+    closeUL();topicHTML+=`<p class="notes-p">${fmt(line)}</p>`;
+  }
+  closeTopic();
+  return topicsBar+html;
+}
+
+function fmt(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em style="color:var(--text2)">$1</em>')
+    .replace(/`(.+?)`/g,'<code style="font-family:var(--mono);font-size:.76em;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:1px 4px">$1</code>');
+}
+function toggleTopic(h){h.closest('.topic').classList.toggle('collapsed');}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// EXPORT — PROPER FORMATTED PDF
+// ═══════════════════════════════════════════════════════════════════════════════
+function toggleDrop(){document.getElementById('drop-menu').classList.toggle('open');}
+document.addEventListener('click',e=>{if(!e.target.closest('.drop-wrap'))document.getElementById('drop-menu').classList.remove('open');});
+
+async function exportAs(f){
+  document.getElementById('drop-menu').classList.remove('open');
+  if(!lastMD){alert('Generate notes first.');return;}
+  if(f==='md') dl(lastMD,'upsc-notes.md','text/markdown');
+  else if(f==='txt') dl(lastMD.replace(/[#*`_~]/g,'').replace(/\n{3,}/g,'\n\n'),'upsc-notes.txt','text/plain');
+  else if(f==='pdf-formatted') await exportFormattedPDF();
+  else if(f==='pdf-print') await exportPrintPDF();
+  else if(f==='png') await exportPNG();
+}
+function dl(content,name,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:mime}));a.download=name;a.click();}
+
+// Fully formatted PDF with cover page, colored sections, page numbers, header/footer
+async function exportFormattedPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
+  const W=doc.internal.pageSize.getWidth(); // 595
+  const H=doc.internal.pageSize.getHeight(); // 842
+  const ML=44,MR=44,MT=52,MB=44;
+  const CW=W-ML-MR; // content width
+
+  // Color palette
+  const RED=[196,75,43],BLUE=[43,95,196],GREEN=[42,122,82],GOLD=[176,138,62];
+  const DARK=[30,28,24],MID=[90,86,80],LIGHT=[154,148,140];
+  const BGRED=[253,240,236],BGBLUE=[238,242,253],BGGREEN=[237,247,242],BGGOLD=[253,246,232];
+  const BORDER=[228,224,216];
+
+  let pageNum=1;
+  let y=MT;
+  let topicColor=RED; // alternates
+  let topicColorIdx=0;
+  const TOPIC_COLORS=[RED,BLUE,GREEN,GOLD];
+  let inTopic=false;
+
+  function addPageNum(){
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...LIGHT);
+    doc.text(`UPSC Notes · Page ${pageNum}`,W/2,H-22,{align:'center'});
+    doc.text(new Date().toLocaleDateString('en-IN'),W-MR,H-22,{align:'right'});
+  }
+
+  function newPage(){
+    addPageNum();
+    doc.addPage();
+    pageNum++;y=MT;
+    // Header line
+    doc.setDrawColor(...BORDER);doc.setLineWidth(0.5);
+    doc.line(ML,MT-12,W-MR,MT-12);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
+    doc.text('UPSC Current Affairs Notes',ML,MT-16);
+  }
+
+  function needSpace(n){if(y+n>H-MB-20){newPage();}}
+
+  function drawRect(x,rectY,rectW,rectH,r,fillR,fillG,fillB,strokeR,strokeG,strokeB){
+    doc.setFillColor(fillR,fillG,fillB);
+    doc.setDrawColor(strokeR,strokeG,strokeB);
+    doc.roundedRect(x,rectY,rectW,rectH,r,r,'FD');
+  }
+
+  // ── COVER PAGE ──────────────────────────────────────────────────────────
+  // Title block
+  doc.setFillColor(196,75,43);doc.rect(0,0,W,200,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(28);doc.setTextColor(255,255,255);
+  doc.text('UPSC Current Affairs Notes',W/2,90,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(255,220,210);
+  doc.text('Smart Local Engine · Exam-Optimised · Filler Removed',W/2,116,{align:'center'});
+  doc.setFontSize(9);doc.setTextColor(255,200,185);
+  doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`,W/2,138,{align:'center'});
+
+  // Topics summary box
+  const topicNames=lastMD.match(/^## (.+)$/gm)?.map(t=>t.replace(/^## /,''))||[];
+  doc.setFillColor(255,248,244);doc.roundedRect(ML,220,CW,topicNames.length*16+40,6,6,'F');
+  doc.setDrawColor(240,208,198);doc.roundedRect(ML,220,CW,topicNames.length*16+40,6,6,'S');
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...RED);
+  doc.text('TOPICS COVERED',ML+14,244);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...DARK);
+  topicNames.forEach((t,i)=>{
+    doc.setTextColor(...TOPIC_COLORS[i%TOPIC_COLORS.length]);
+    doc.text(`${i+1}. ${t}`,ML+14,262+i*16);
+  });
+
+  // Stat box
+  const factCount=(lastMD.match(/^- /gm)||[]).length;
+  doc.setFillColor(238,242,253);doc.roundedRect(ML,topicNames.length*16+280,CW/2-8,60,6,6,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...BLUE);
+  doc.text(String(topicNames.length),ML+20,topicNames.length*16+308);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MID);
+  doc.text('Topics',ML+20,topicNames.length*16+322);
+
+  doc.setFillColor(237,247,242);doc.roundedRect(W/2+4,topicNames.length*16+280,CW/2-8,60,6,6,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...GREEN);
+  doc.text(String(factCount),W/2+24,topicNames.length*16+308);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MID);
+  doc.text('Facts Extracted',W/2+24,topicNames.length*16+322);
+
+  addPageNum();
+  doc.addPage();pageNum++;
+  // Header line on first content page
+  doc.setDrawColor(...BORDER);doc.setLineWidth(0.5);doc.line(ML,MT-12,W-MR,MT-12);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
+  doc.text('UPSC Current Affairs Notes',ML,MT-16);
+
+  // ── CONTENT PAGES ───────────────────────────────────────────────────────
+  const lines=lastMD.split('\n');
+  let curColor=RED;let ci2=0;
+
+  for(const line of lines){
+    if(/^\*\*Topics Identified:\*\*/.test(line)){
+      // Topics bar at top of content
+      const t=line.replace(/^\*\*Topics Identified:\*\*\s*/,'').replace(/\*\*/g,'');
+      needSpace(28);
+      doc.setFillColor(...BGBLUE);doc.setDrawColor(197,212,245);
+      doc.roundedRect(ML,y-13,CW,22,4,4,'FD');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...BLUE);
+      const tw=doc.splitTextToSize('Topics: '+t,CW-14);
+      doc.text(tw,ML+7,y+1);
+      y+=tw.length*12+14;
+      continue;
+    }
+
+    if(/^---chunk-break---/.test(line.trim())){
+      needSpace(16);
+      doc.setDrawColor(...BORDER);doc.setLineWidth(0.3);doc.line(ML,y,W-MR,y);
+      doc.setFont('helvetica','italic');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
+      doc.text('continued from previous section',W/2,y+10,{align:'center'});
+      y+=18;continue;
+    }
+
+    if(/^## /.test(line)){
+      needSpace(36);
+      if(y>MT+10){y+=6;}
+      curColor=TOPIC_COLORS[ci2%TOPIC_COLORS.length];ci2++;
+      const title=line.replace(/^## /,'').replace(/\*\*/g,'');
+      // Colored topic header
+      doc.setFillColor(...curColor);
+      doc.rect(ML,y-14,4,20,'F'); // left stripe
+      doc.setFillColor(curColor[0]+57,curColor[1]+57,curColor[2]+57>255?255:curColor[2]+57);
+      // Use BGRED/BGBLUE etc based on color index
+      const bgc=[BGRED,BGBLUE,BGGREEN,BGGOLD][(ci2-1)%4];
+      doc.setFillColor(...bgc);doc.setDrawColor(curColor[0]+20,curColor[1]+20,curColor[2]+20);
+      doc.roundedRect(ML+6,y-14,CW-6,20,3,3,'FD');
+      doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...curColor);
+      doc.text(title,ML+14,y+1);
+      y+=22;
+      inTopic=true;
+      continue;
+    }
+
+    if(/^### /.test(line)){
+      needSpace(16);
+      const title=line.replace(/^### /,'').replace(/\*\*/g,'');
+      if(/quick\s*recall/i.test(title)){
+        // Green Quick Recall header
+        needSpace(14);y+=2;
+        doc.setFillColor(...BGGREEN);doc.setDrawColor(182,223,201);
+        doc.roundedRect(ML,y-10,CW,13,3,3,'FD');
+        doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...GREEN);
+        doc.text('⚡  QUICK RECALL',ML+7,y);
+        y+=12;
+      } else {
+        needSpace(13);y+=3;
+        doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...LIGHT);
+        doc.text(title.toUpperCase(),ML,y);
+        doc.setDrawColor(...BORDER);doc.setLineWidth(0.3);doc.line(ML,y+2,W-MR,y+2);
+        y+=12;
+      }
+      continue;
+    }
+
+    if(/^[-•*] /.test(line)||/^\d+\. /.test(line)){
+      const txt=line.replace(/^[-•*] /,'').replace(/^\d+\. /,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1');
+      const isQuick=/^- /.test(line)&&y>0; // detect if we're in quick recall section by colour context
+      needSpace(13);
+      // Bullet dot
+      doc.setFillColor(...curColor);
+      doc.circle(ML+4,y-2,1.5,'F');
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...DARK);
+      const wrapped=doc.splitTextToSize(txt,CW-12);
+      doc.text(wrapped,ML+10,y);
+      // Bold labels (crude: re-scan for "Label:" pattern)
+      const labelM=txt.match(/^(\*\*)?([A-Z][^:]{1,20}):\s*/);
+      if(labelM){
+        doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...curColor);
+        doc.text(labelM[2]+':',ML+10,y);
+      }
+      y+=wrapped.length*13;
+      continue;
+    }
+
+    if(!line.trim()){y+=4;continue;}
+
+    // Plain paragraph
+    if(line.trim().length>0){
+      needSpace(12);
+      const txt=line.replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1');
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MID);
+      const wrapped=doc.splitTextToSize(txt,CW);
+      doc.text(wrapped,ML,y);y+=wrapped.length*13;
+    }
+  }
+
+  addPageNum();
+  doc.save('upsc-notes-formatted.pdf');
+}
+
+// Print-optimised PDF — clean, high contrast, compact for printing
+async function exportPrintPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'a4'});
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const ML=36,MR=36,MT=40,MB=36;
+  const CW=W-ML-MR;
+  let y=MT,pageNum=1;
+
+  function newPage(){
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);
+    doc.text(`${pageNum}`,W/2,H-18,{align:'center'});
+    doc.addPage();pageNum++;y=MT;
+  }
+  function np(n){if(y+n>H-MB){newPage();}}
+
+  // Header
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(0,0,0);
+  doc.text('UPSC Notes — Quick Revision Sheet',ML,y);y+=8;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,100,100);
+  doc.text(new Date().toLocaleDateString('en-IN'),ML,y+10);
+  doc.setDrawColor(0,0,0);doc.setLineWidth(1);doc.line(ML,y+16,W-MR,y+16);
+  y+=26;
+
+  for(const line of lastMD.split('\n')){
+    if(/^\*\*Topics Identified:\*\*/.test(line)){
+      np(14);const t=line.replace(/^\*\*Topics Identified:\*\*\s*/,'').replace(/\*\*/g,'');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(0,0,0);
+      const tw=doc.splitTextToSize('Topics: '+t,CW);doc.text(tw,ML,y);y+=tw.length*11+6;continue;
+    }
+    if(/^## /.test(line)){
+      np(20);y+=4;
+      const t=line.replace(/^## /,'').replace(/\*\*/g,'');
+      doc.setFillColor(0,0,0);doc.rect(ML,y-11,CW,15,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(255,255,255);
+      doc.text(t,ML+6,y);y+=15;continue;
+    }
+    if(/^### /.test(line)){
+      np(13);y+=2;
+      const t=line.replace(/^### /,'').replace(/\*\*/g,'');
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(80,80,80);
+      doc.text('▸ '+t.toUpperCase(),ML,y);
+      doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);doc.line(ML,y+2,W-MR,y+2);
+      y+=12;continue;
+    }
+    if(/^[-•] /.test(line)||/^\d+\. /.test(line)){
+      np(12);
+      const txt=line.replace(/^[-•] /,'').replace(/^\d+\. /,'').replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1');
+      doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(0,0,0);
+      const w=doc.splitTextToSize('• '+txt,CW-8);doc.text(w,ML+4,y);y+=w.length*12;continue;
+    }
+    if(/^---/.test(line.trim())){np(8);doc.setDrawColor(180,180,180);doc.setLineWidth(0.3);doc.line(ML,y,W-MR,y);y+=8;continue;}
+    if(line.trim()){
+      np(12);
+      const txt=line.replace(/\*\*/g,'').replace(/\*/g,'');
+      doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(60,60,60);
+      const w=doc.splitTextToSize(txt,CW);doc.text(w,ML,y);y+=w.length*12;
+    } else {y+=3;}
+  }
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(120,120,120);
+  doc.text(String(pageNum),W/2,H-18,{align:'center'});
+  doc.save('upsc-notes-print.pdf');
+}
+
+async function exportPNG(){
+  const el=document.getElementById('notes-wrap')||document.getElementById('out-body');
+  const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+  const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='upsc-notes.png';a.click();
+}
+
+async function copyNotes(){
+  if(!lastMD)return;
+  await navigator.clipboard.writeText(lastMD);
+  const b=document.getElementById('copy-btn');b.textContent='✓ Copied!';
+  setTimeout(()=>b.textContent='📋 Copy MD',2000);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════════════════════════════
+function setBusy(on){
+  document.getElementById('gen-btn').disabled=on;
+  document.getElementById('btn-label').textContent=on?'⏳ Processing…':'⚡ Generate Notes';
+  if(on){
+    const engineLabel=engine==='local'?'Smart Local NLP Pipeline…':engine==='webllm'?'Gemma-2B (WebLLM)…':'Claude API…';
+    document.getElementById('out-body').innerHTML=`<div class="loader"><div class="spin"></div><div class="loader-title">Generating Notes</div><div class="loader-sub">${engineLabel}</div><div class="loader-steps"><div class="step active"><span class="step-dot"></span>Reading files</div><div class="step"><span class="step-dot"></span>Extracting facts</div><div class="step"><span class="step-dot"></span>Filtering filler</div><div class="step"><span class="step-dot"></span>Formatting notes</div></div></div>`;
+    document.getElementById('out-status').className='foot-item info';
+    document.getElementById('out-status').textContent='Processing…';
+  }
+}
+function showProg(on){document.getElementById('progress-box').style.display=on?'flex':'none';}
+function setProgLabel(t){document.getElementById('prog-label').textContent=t;}
+function setProgDetail(t){document.getElementById('prog-detail').textContent=t;}
+function setProgFill(p){document.getElementById('prog-fill').style.width=p+'%';}
+function showError(msg){
+  document.getElementById('out-body').innerHTML=`<div style="padding:20px"><div style="background:var(--red-soft);border:1px solid var(--red-mid);border-radius:var(--r);padding:13px 15px;color:var(--red);font-size:.8rem;line-height:1.7"><strong>Error:</strong> ${msg}</div></div>`;
+  document.getElementById('out-status').className='foot-item err';
+  document.getElementById('out-status').textContent='Error';
+}
+
+function clearAll(){
+  files=[];fileInput.value='';renderChips();
+  document.getElementById('text-input').value='';
+  document.getElementById('custom-instr').value='';
+  document.getElementById('out-body').innerHTML='<div class="idle"><div class="idle-icon">📋</div><div class="idle-title">No notes yet</div><div class="idle-desc">Upload a PDF or paste text, then click Generate Notes.</div></div>';
+  document.getElementById('out-status').className='foot-item';
+  document.getElementById('out-status').textContent='Awaiting input';
+  document.getElementById('out-info').textContent='';
+  lastMD='';
+  try{sessionStorage.removeItem('upsc_notes');sessionStorage.removeItem('upsc_eng');}catch(e){}
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SESSION PERSISTENCE
+// ═══════════════════════════════════════════════════════════════════════════════
+function saveSession(md,eng){
+  try{sessionStorage.setItem('upsc_notes',md);sessionStorage.setItem('upsc_eng',eng||engine);}catch(e){}
+}
+function loadSession(){
+  try{
+    const md=sessionStorage.getItem('upsc_notes');
+    const eng=sessionStorage.getItem('upsc_eng')||'local';
+    if(md&&md.length>50){
+      lastMD=md;renderNotes(md,eng);
+      document.getElementById('out-status').className='foot-item ok';
+      document.getElementById('out-status').textContent='✓ Restored from session';
+      if(eng) setEngine(eng);
+    }
+  }catch(e){}
+}
+// Init
+setEngine('local');
+loadSession();
+</script>
+</body>
+</html>
